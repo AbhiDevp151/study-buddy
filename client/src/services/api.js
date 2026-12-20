@@ -1,113 +1,78 @@
-/**
- * Study Buddy - Frontend API Service (client/src/services/api.js)
- * Handles communication with the Express backend using JWT authentication.
- */
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const rawBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE_URL = rawBaseUrl.endsWith('/api')
+  ? rawBaseUrl
+  : `${rawBaseUrl.replace(/\/$/, '')}/api`;
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem('study_buddy_token');
   return {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {})
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
+};
+
+const request = async (endpoint, options = {}) => {
+  const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      ...getAuthHeaders(),
+      ...options.headers,
+    },
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || `Request failed (${res.status})`);
+  }
+  return data;
 };
 
 export const authAPI = {
   login: async (email, password) => {
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
+    const data = await request('/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Login failed');
     if (data.token) localStorage.setItem('study_buddy_token', data.token);
     return data;
   },
   register: async (email, password) => {
-    const res = await fetch(`${API_BASE_URL}/auth/register`, {
+    const data = await request('/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Registration failed');
     if (data.token) localStorage.setItem('study_buddy_token', data.token);
     return data;
-  }
+  },
 };
 
 export const notesAPI = {
-  getAll: async () => {
-    const res = await fetch(`${API_BASE_URL}/notes`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error('Failed to fetch notes');
-    return res.json();
-  },
-  create: async (noteData) => {
-    const res = await fetch(`${API_BASE_URL}/notes`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(noteData)
-    });
-    return res.json();
-  },
-  update: async (id, noteData) => {
-    const res = await fetch(`${API_BASE_URL}/notes/${id}`, {
-      method: 'PUT',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(noteData)
-    });
-    return res.json();
-  },
-  delete: async (id) => {
-    const res = await fetch(`${API_BASE_URL}/notes/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    });
-    return res.json();
-  }
+  getAll: () => request('/notes'),
+  create: (noteData) =>
+    request('/notes', { method: 'POST', body: JSON.stringify(noteData) }),
+  update: (id, noteData) =>
+    request(`/notes/${id}`, { method: 'PUT', body: JSON.stringify(noteData) }),
+  delete: (id) => request(`/notes/${id}`, { method: 'DELETE' }),
 };
 
 export const tasksAPI = {
-  getAll: async () => {
-    const res = await fetch(`${API_BASE_URL}/tasks`, { headers: getAuthHeaders() });
-    return res.json();
-  },
-  create: async (taskData) => {
-    const res = await fetch(`${API_BASE_URL}/tasks`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(taskData)
-    });
-    return res.json();
-  },
-  toggle: async (id) => {
-    const res = await fetch(`${API_BASE_URL}/tasks/${id}/toggle`, {
-      method: 'PATCH',
-      headers: getAuthHeaders()
-    });
-    return res.json();
-  },
-  delete: async (id) => {
-    const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    });
-    return res.json();
-  }
+  getAll: () => request('/tasks'),
+  create: (taskData) =>
+    request('/tasks', { method: 'POST', body: JSON.stringify(taskData) }),
+  toggle: (id) => request(`/tasks/${id}/toggle`, { method: 'PATCH' }),
+  delete: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
 };
 
 export const focusAPI = {
-  getAll: async () => {
-    const res = await fetch(`${API_BASE_URL}/focus`, { headers: getAuthHeaders() });
-    return res.json();
-  },
-  create: async (sessionData) => {
-    const res = await fetch(`${API_BASE_URL}/focus`, {
+  getAll: () => request('/focus'),
+  create: (sessionData) =>
+    request('/focus', { method: 'POST', body: JSON.stringify(sessionData) }),
+};
+
+export const tutorAPI = {
+  chat: (message, file = null) =>
+    request('/tutor/chat', {
       method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(sessionData)
-    });
-    return res.json();
-  }
+      body: JSON.stringify({ message, file }),
+    }),
 };

@@ -35,12 +35,7 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true }
 });
 const User = mongoose.model('User', userSchema);
-{
-  "name": "server",
-  "version": "1.0.0",
-  "type": "module",
-  "dependencies": { ... }
-}
+
 const noteSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   title: String,
@@ -185,18 +180,17 @@ app.post('/api/tutor/chat', verifyJWT, async (req, res) => {
     const { message, file } = req.body;
 
     // REPLACE 'AIzaSyYourActualGeminiApiKeyHere' with your real Google AI Studio API key!
-  const apiKey = process.env.GEMINI_API_KEY;
+   const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!apiKey || apiKey.includes('YourActualGeminiApiKey')) {
-      return res.status(500).json({ error: 'Please put your real Gemini API key in server.js!' });
-    }
+if (!apiKey) {
+  return res.status(500).json({ error: 'GEMINI_API_KEY is missing in server/.env' });
+}
 
-   const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ 
-      model: 'gemini-2.5-flash', // <-- Update model name here
-      systemInstruction: 'You are Study Buddy, a calm, clear, and expert academic tutor helping students study.'
-    });
-
+  const genAI = new GoogleGenerativeAI(apiKey);
+const model = genAI.getGenerativeModel({
+  model: 'gemini-3.5-flash-lite',
+  systemInstruction: 'You are Study Buddy, a calm, clear, and expert academic tutor helping students study.'
+});
     let promptParts = [message || 'Explain this study concept'];
     
     if (file && file.data) {

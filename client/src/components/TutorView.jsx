@@ -11,6 +11,7 @@ import {
   List,
   ArrowRight,
 } from 'lucide-react';
+import { tutorAPI } from '../services/api';
 
 const SUGGESTED_PROMPTS = [
   {
@@ -148,26 +149,12 @@ export default function TutorView() {
     );
 
     try {
-      const token = localStorage.getItem('study_buddy_token');
-      const res = await fetch('http://localhost:5000/api/tutor/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          message: userMsg.text,
-          file: currentFile
-            ? { mimeType: currentFile.mimeType, data: currentFile.base64Data }
-            : null,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Server responded with an error');
-      }
+      const data = await tutorAPI.chat(
+        userMsg.text,
+        currentFile
+          ? { mimeType: currentFile.mimeType, data: currentFile.base64Data }
+          : null
+      );
 
       const replyText = data.reply;
 

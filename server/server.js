@@ -212,7 +212,16 @@ const model = genAI.getGenerativeModel({
   }
 });
 
-// 4. Start Server (CRITICAL: This opens port 5000 so the frontend can connect)
-app.listen(PORT, () => {
-  console.log(`Study Buddy server running on http://localhost:${PORT}`);
+// Add right above the server start block
+app.get('/', (req, res) => {
+  res.json({ status: 'Study Buddy API is running' });
 });
+
+// Run listen() locally only; Vercel uses the default export
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Study Buddy server running on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
